@@ -49,17 +49,26 @@ La separación de vistas se define en `src/App.jsx` (mapas `TABS` y `MODULOS` po
 | **M5 + M6** | Fanny Toro | Billetera digital, Terminal POS y libreta de fiados / cobranzas | `modulos/modulo4_clientes/BilleteraCliente.jsx`, `modulos/modulo5_ventas/` |
 | **M7** | Mauro Cruz | Reportes, analítica operativa y dashboard ejecutivo | `modulos/modulo6_reportes/`, `utils/reportes.js` |
 
-## 4. Stack tecnológico
+## 4. Arquitectura y diseño UX/UI (Módulo 1)
+
+Yapa está construida con una **arquitectura en capas** pensada para que los seis integrantes puedan trabajar por módulo sin conflictos:
+
+1. **Presentación (`src/modulos/`, `src/components/`):** interfaz **mobile-first** prototipada con apoyo de **v0 (Vercel)** e inspirada en aplicaciones modernas de delivery/comercio (paleta `#009DE0`, tipografía `Plus Jakarta Sans`, navegación en *sidebar* en escritorio y cajón lateral *drawer* en celular).
+2. **Ruteo y control de acceso (`src/App.jsx`):** mapas declarativos `TABS` y `MODULOS` que montan únicamente las vistas permitidas para el rol activo (`cliente`, `vendedor` o `admin`).
+3. **Estado global y reglas de negocio (`src/context/`):** `KioscoContext.jsx` centraliza la sesión, el estado reactivo y las acciones; `operaciones.js` encapsula las validaciones puras (alta con DNI/PIN único, integridad del último administrador activo, fiados y encargos).
+4. **Persistencia (`src/firebase/firestoreService.js`, `src/services/firebase.js`):** suscripciones `onSnapshot` en tiempo real por colección, transacciones `runTransaction` anti-sobreventa, caché offline multi-pestaña (`persistentLocalCache`) y respaldo en `localStorage`.
+
+## 5. Stack tecnológico
 
 - **Frontend:** React 19 + Vite 8
-- **Estilos:** Tailwind CSS 3 + CSS por módulo, íconos `lucide-react`
+- **Estilos y UX/UI:** Tailwind CSS 3 + CSS por módulo, tipografía `Plus Jakarta Sans`, íconos `lucide-react`
 - **Base de datos:** Cloud Firestore (Firebase 13, plan Spark) con `persistentLocalCache` (modo offline multi-pestaña) y transacciones `runTransaction` anti-sobreventa
 - **QR:** `qrcode` (generación) y `html5-qrcode` (escaneo con cámara)
 - **PWA:** `public/manifest.json` + Service Worker propio (`public/sw.js`, estrategia Network First para HTML)
 - **Calidad:** Oxlint + scripts de QA con Puppeteer y pruebas E2E contra Firestore (`scripts/`)
 - **Despliegue:** Vercel (`vercel.json` con rewrites SPA y cabeceras sin caché para `sw.js` e `index.html`)
 
-## 5. Estructura del proyecto
+## 6. Estructura del proyecto
 
 ```
 kiosco-pwa/
@@ -79,13 +88,13 @@ kiosco-pwa/
 └── .env.example          # Variables de entorno de Firebase
 ```
 
-## 6. Requisitos previos
+## 7. Requisitos previos
 
 - **Node.js 20 o superior** (probado con Node 22) y **npm**
 - **Git**
 - Opcional: un proyecto propio de **Firebase** con Cloud Firestore habilitado (si no, se usa la configuración embebida del proyecto `kiosko-45709`)
 
-## 7. Instalación y puesta en marcha en local
+## 8. Instalación y puesta en marcha en local
 
 ```bash
 # 1. Clonar el repositorio
@@ -137,7 +146,7 @@ Colecciones utilizadas: `productos`, `clientes`, `ventas`, `encargos`, `solicitu
 
 > Para trabajar 100 % sin Firebase, cambiar `USE_FIREBASE = false` en `src/context/KioscoContext.jsx`: los datos quedan en `localStorage`.
 
-## 8. Despliegue en Vercel
+## 9. Despliegue en Vercel
 
 1. Importar el repositorio en [Vercel](https://vercel.com) (framework detectado: **Vite**).
 2. Build command: `npm run build` · Output directory: `dist`.
@@ -146,7 +155,7 @@ Colecciones utilizadas: `productos`, `clientes`, `ventas`, `encargos`, `solicitu
 
 Desde el navegador del celular o la PC se puede **instalar la app** ("Agregar a pantalla de inicio" / ícono de instalación).
 
-## 9. Estado del proyecto
+## 10. Estado del proyecto
 
 ### ✅ Funciona en vivo
 
@@ -167,11 +176,11 @@ Desde el navegador del celular o la PC se puede **instalar la app** ("Agregar a 
 - Integración con pasarelas de pago (Mercado Pago) y notificaciones push.
 - Pruebas unitarias automatizadas en CI y exportación de reportes a PDF/Excel.
 
-## 10. Equipo
+## 11. Equipo
 
 | Integrante | Módulo |
 |---|---|
-| Hernán Jairo Gerardo Almazán | M1 — Autenticación, roles, arquitectura y base de datos |
+| Hernán Jairo Gerardo Almazán | M1 — Diseño UX/UI, arquitectura, autenticación, roles y base de datos |
 | Nadia Peralta | M2 — Productos y categorías |
 | Joaquín Flores | M3 — Vencimientos |
 | Rocío Espinosa | M4 — Catálogo, encargos y QR |
