@@ -9,6 +9,7 @@ import { motorRecomendaciones, statsPeriodo } from '../../utils/reportes'
 import { fechaLargaHoy, hoyISO, money } from '../../utils/format'
 import IconoCat from '../../components/ui/IconoCat'
 import './ReportesAdmin.css'
+import { DEMO_FECHA, demoVentas, demoClientes, demoProductos } from './demoData'
 
 const PERIODOS = [
   { k: 'hoy', label: 'Hoy' },
@@ -58,14 +59,28 @@ const descargarReporte = ({ periodo, nombre, porCategoria, metodos, top10 }) => 
 }
 
 export default function ReportesAdmin() {
-  const { ventas, clientes, productos, config } = useKiosco()
+  const reales = useKiosco()
+  const { config } = reales
+  const [demo, setDemo] = useState(false)
+  const { ventas, clientes, productos } = demo ? { ventas: demoVentas, clientes: demoClientes, productos: demoProductos } : reales
   const [rango, setRango] = useState('hoy')
   const [desde, setDesde] = useState(hoyISO())
   const [hasta, setHasta] = useState(hoyISO())
 
+  const cambiarModo = (activo) => {
+    setDemo(activo)
+    setRango(activo ? 'mes' : 'hoy')
+    setDesde(activo ? '2026-11-01' : hoyISO())
+    setHasta(activo ? '2026-11-10' : hoyISO())
+  }
+  // En demo se reutiliza el filtro personalizado sin alterar la utilidad compartida.
+  const inicioDemo = rango === 'hoy' ? DEMO_FECHA : rango === 'semana' ? '2026-11-24' : '2026-11-01'
+  const rangoCalculo = demo ? 'custom' : rango
+  const desdeCalculo = demo && rango !== 'custom' ? inicioDemo : desde
+  const hastaCalculo = demo && rango !== 'custom' ? DEMO_FECHA : hasta
   const stats = useMemo(
-    () => statsPeriodo({ ventas, clientes, productos, rango, desde, hasta }),
-    [ventas, clientes, productos, rango, desde, hasta]
+    () => statsPeriodo({ ventas, clientes, productos, rango: rangoCalculo, desde: desdeCalculo, hasta: hastaCalculo }),
+    [ventas, clientes, productos, rangoCalculo, desdeCalculo, hastaCalculo]
   )
   const reco = useMemo(() => motorRecomendaciones(ventas, productos), [ventas, productos])
 
@@ -93,11 +108,11 @@ export default function ReportesAdmin() {
     share: totalMetodos > 0 ? Math.round((stats.porMetodo[m.k] / totalMetodos) * 100) : 0,
   }))
 
-  const periodoTxt = RANGO_TXT[rango]
+  const periodoTxt = demo ? ({ hoy: '30/11/2026', semana: '24–30/11/2026', mes: 'Noviembre 2026', custom: 'Rango personalizado' })[rango] : RANGO_TXT[rango]
   const contexto =
     rango === 'custom'
       ? null
-      : `${periodoTxt} · ${fechaLargaHoy()}`
+      : demo ? periodoTxt : `${periodoTxt} · ${fechaLargaHoy()}`
 
   const comboTop = reco.combos[0]
   const slowTop = reco.rotacion[0]
@@ -111,14 +126,14 @@ export default function ReportesAdmin() {
         <div>
           <span className="reports-kicker">TU NEGOCIO, EN UN VISTAZO</span>
           <h1>Reportes y Analítica</h1>
-          <p>Rendimiento en tiempo real de {config.nombreKiosco}.</p>
+          <p>{demo ? 'Escenario comercial ficticio para la defensa.' : `Rendimiento en tiempo real de ${config.nombreKiosco}.`}</p>
         </div>
         <button
           className="export-button"
           onClick={() =>
             descargarReporte({
               periodo: rango === 'custom' ? `${desde} → ${hasta}` : periodoTxt,
-              nombre: config.nombreKiosco,
+              nombre: demo ? `${config.nombreKiosco} (DATOS SIMULADOS)` : config.nombreKiosco,
               porCategoria: categorias,
               metodos,
               top10: stats.top10,
@@ -130,6 +145,13 @@ export default function ReportesAdmin() {
         </button>
       </section>
 
+      <section className="report-controls" aria-label="Origen de datos">
+        <div className="period-pills" role="group" aria-label="Modo de reportes">
+          <button className={!demo ? 'period-pill selected' : 'period-pill'} aria-pressed={!demo} onClick={() => cambiarModo(false)}>Datos reales</button>
+          <button className={demo ? 'period-pill selected' : 'period-pill'} aria-pressed={demo} onClick={() => cambiarModo(true)}>Modo demostración</button>
+        </div>
+        {demo && <strong className="period-context" role="status">Datos simulados · Noviembre 2026 · Sin cambios en Firebase</strong>}
+      </section>
       <section className="report-controls" aria-label="Período del reporte">
         <div className="period-pills" role="group" aria-label="Elegir período">
           {PERIODOS.map((p) => (
@@ -139,7 +161,7 @@ export default function ReportesAdmin() {
               aria-pressed={rango === p.k}
               onClick={() => setRango(p.k)}
             >
-              {p.label}
+              {demo ? ({ hoy: 'Último día', semana: 'Últimos 7 días', mes: 'Noviembre', custom: p.label })[p.k] : p.label}
             </button>
           ))}
         </div>
@@ -147,12 +169,12 @@ export default function ReportesAdmin() {
           <div className="custom-date-range">
             <label>
               Desde
-              <input type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} aria-label="Fecha inicial" />
+              <input type="date" value={desde} min={demo ? '2026-11-01' : undefined} max={hasta} onChange={(e) => setDesde(e.target.value)} aria-label="Fecha inicial" />
             </label>
             <span>—</span>
             <label>
               Hasta
-              <input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} aria-label="Fecha final" />
+              <input type="date" value={hasta} min={desde} max={demo ? DEMO_FECHA : undefined} onChange={(e) => setHasta(e.target.value)} aria-label="Fecha final" />
             </label>
           </div>
         ) : (
@@ -411,7 +433,7 @@ export default function ReportesAdmin() {
 
       <div className="report-disclaimer">
         <Gift size={14} />
-        Datos calculados en vivo sobre {reco.tickets} ticket(s) del historial de {config.nombreKiosco}.
+        {demo ? `Datos simulados: ${reco.tickets} tickets de noviembre de 2026. No representan operaciones reales.` : `Datos calculados en vivo sobre ${reco.tickets} ticket(s) del historial de ${config.nombreKiosco}.`}
       </div>
     </div>
   )
